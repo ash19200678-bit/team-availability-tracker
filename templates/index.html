@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Availability Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Team Availability Tracker</h1>
+            <p>Manage your team's availability in one place.</p>
+        </header>
+
+        <section class="summary">
+            <div class="summary-card">
+                <h2 id="available-count">{{ available_count }}</h2>
+                <p>Available</p>
+            </div>
+            <div class="summary-card">
+                <h2 id="unavailable-count">{{ unavailable_count }}</h2>
+                <p>Unavailable</p>
+            </div>
+        </section>
+
+        <h2 class="section-title">Team Members</h2>
+
+        <section class="team-list">
+            {% for user in users %}
+            <div class="member-card" id="member-{{ user.id }}">
+                <div class="member-info">
+                    <h3>{{ user.name }}</h3>
+                    <p>{{ user.role }}</p>
+                    <span class="status {% if user.available %}online{% else %}offline{% endif %}"
+                          id="status-{{ user.id }}">
+                        {% if user.available %}Available{% else %}Unavailable{% endif %}
+                    </span>
+                </div>
+
+                <button
+                    class="toggle-btn"
+                    id="toggle-{{ user.id }}"
+                    onclick="toggleAvailability({{ user.id }})">
+                    {% if user.available %}Set Unavailable{% else %}Set Available{% endif %}
+                </button>
+            </div>
+            {% endfor %}
+        </section>
+
+        <p id="message" role="status"></p>
+    </div>
+
+    <script>
+        async function toggleAvailability(userId) {
+            const button = document.getElementById("toggle-" + userId);
+            const message = document.getElementById("message");
+
+            button.disabled = true;
+            message.textContent = "Updating...";
+
+            try {
+                const response = await fetch("/toggle/" + userId, {
+                    method: "POST"
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error("Update failed");
+                }
+
+                const status = document.getElementById("status-" + userId);
+
+                status.textContent = data.available ? "Available" : "Unavailable";
+                status.className = data.available
+                    ? "status online"
+                    : "status offline";
+
+                button.textContent = data.available
+                    ? "Set Unavailable"
+                    : "Set Available";
+
+                document.getElementById("available-count").textContent =
+                    data.available_count;
+
+                document.getElementById("unavailable-count").textContent =
+                    data.unavailable_count;
+
+                message.textContent = "Availability updated successfully!";
+            } catch (error) {
+                message.textContent = "Could not update. Please try again.";
+            } finally {
+                button.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
